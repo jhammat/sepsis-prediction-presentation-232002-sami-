@@ -1,0 +1,6 @@
+Model / Source,Accuracy,Precision,Recall,F1 Score,ROC-AUC,Notes
+"Base Paper Baseline Ensemble (Lyra et al., CinC 2019)",0.727,0.741,0.715,0.7278,0.792,Raw features without clinical indices
+"Base Paper XGBoost Ensemble (Zabihi et al., CinC 2019)",0.835,0.812,0.794,0.8029,0.85,Missingness indicators + GBDT
+"PhysioNet 2019 Challenge Winner (Morrill et al., 2019)",0.848,0.831,0.815,0.8229,0.868,1st Place 5-fold CV benchmark
+Our XGBoost (Implemented),0.8873,0.9301,0.8375,0.8814,0.9489,38 raw + 33 missingness flags + 6 SIRS/qSOFA/Shock indices (80/20 patient split)
+Our Random Forest (Implemented),0.8722,0.9282,0.8069,0.8633,0.9464,38 raw + 33 missingness flags + 6 SIRS/qSOFA/Shock indices (80/20 patient split)
