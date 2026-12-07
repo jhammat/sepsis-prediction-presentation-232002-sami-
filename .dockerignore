@@ -1,0 +1,36 @@
+# Python environments & caches
+venv
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.ipynb_checkpoints
+
+# Version control & CI
+.git
+.github
+.gitignore
+
+# Notebooks, raw datasets & large non-runtime artifacts
+*.ipynb
+Dataset.csv
+training_setA/
+training_setB/
+*.psv
+*.parquet
+
+# Documents, reports, archives & temporary files
+*.docx
+*.pdf
+*.pptx
+*.zip
+~$*
+report_screenshots/
+antigravity_master_instructions_*.txt
+train_2026_research_pipeline.py
+.env
+.env.*
+.DS_Store
+Thumbs.db

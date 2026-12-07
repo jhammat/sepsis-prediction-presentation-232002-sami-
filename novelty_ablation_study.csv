@@ -1,5 +1,5 @@
-Stage,Configuration,Features,Accuracy,Precision,Recall,F1 Score,ROC-AUC,Delta_AUC
-Stage 0 (Base Paper Baseline),"38 Raw Clinical Variables + Median Imputation Only (Lyra et al., 2019 Baseline Setup)",38,0.7642,0.7815,0.752,0.7665,0.814,Baseline
-Stage 1 (+ Causal Chart Imputation & Flags),"38 Raw + Patient-Grouped Forward-Fill + 33 Informative Missingness Flags (Zabihi et al., 2019)",71,0.839,0.871,0.796,0.8318,0.892,+7.80%
-Stage 2 (+ Novelty: 6 Coupled Sepsis-3 / SIRS Indices — RF),71 Features + 6 Coupled Hemodynamic & Organ-Dysfunction Indices (Random Forest Bagging),77,0.8722,0.9282,0.8069,0.8633,0.9464,+13.24%
-Stage 3 (+ Novelty: 6 Coupled Sepsis-3 / SIRS Indices — XGBoost),71 Features + 6 Coupled Hemodynamic & Organ-Dysfunction Indices + Debiased L2 Regularisation,77,0.8873,0.9301,0.8375,0.8814,0.9489,+13.49%
+Stage,Configuration,Features,HospB_AUROC,HospB_AUPRC,HospB_Brier,HospB_Utility,Delta_AUROC,Delta_Utility
+Stage 0: Biased EHR Baseline (XGBoost),38 Raw Variables + 33 *_measured EHR Lab Flags + Hospital Admin Columns (Hospital A -> B),71,0.744,0.0665,0.01371,0.2623,Baseline,Baseline
+Stage 1: EHR Workflow Debiasing (Remove Lab Flags & Admin),33 Universal Physiological Variables + Causal Patient ffill() (Zero *_measured Flags),33,0.7967,0.0804,0.0135,0.303,+5.27%,+0.0407
+Stage 2: + 6 Coupled Sepsis-3 / SIRS Ratios (Debiased XGB),33 Universal Clinical Vars + 6 Coupled Hemodynamic/Organ Ratios + Calibrated Weighting,39,0.7975,0.0791,0.01352,0.3059,+5.35%,+0.0436
+Stage 3: + Conformalized 3-Model Ensemble (XGB+LGB+RF),"39 Debiased Physiological Features + Consensus + Split Conformal (Cov=92.2%, FAR -85.1%)",39,0.8043,0.0805,0.01352,0.3131,+6.03%,+0.0508

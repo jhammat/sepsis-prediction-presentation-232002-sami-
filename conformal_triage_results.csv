@@ -1,0 +1,9 @@
+Model,alpha,target_coverage,empirical_coverage,sepsis_coverage_y1,non_sepsis_coverage_y0,t_low,t_high,cleared_rate_pct,indeterminate_abstention_pct,sepsis_alert_rate_pct,false_alarm_reduction_vs_matched_pct,false_alarm_reduction_vs_opt_util_pct,hard_alert_precision,matched_binary_precision,conformal_hard_fp,binary_matched_sens_fp,binary_opt_util_fp
+Debiased Ensemble (XGB+LGB+RF),0.05,0.95,0.9513,0.9546,0.9512,0.007786,0.068001,27.57,67.15,5.28,93.23,60.5,0.0893,0.0186,36650,541604,92786
+Debiased Ensemble (XGB+LGB+RF),0.1,0.9,0.9219,0.8851,0.9224,0.01073,0.035695,47.49,44.24,8.28,85.08,37.17,0.0755,0.0238,58295,390614,92786
+XGBoost (Debiased),0.05,0.95,0.9552,0.9545,0.9552,0.007358,0.066755,26.67,68.47,4.86,93.87,62.01,0.0921,0.0184,33644,548490,88564
+XGBoost (Debiased),0.1,0.9,0.9244,0.8889,0.9249,0.009745,0.035951,43.32,48.66,8.02,86.64,36.3,0.0763,0.0222,56413,422296,88564
+LightGBM (Debiased),0.05,0.95,0.9555,0.9533,0.9556,0.007348,0.066334,26.44,68.73,4.83,93.93,64.98,0.0933,0.0183,33380,550246,95327
+LightGBM (Debiased),0.1,0.9,0.9235,0.8808,0.9242,0.010431,0.037179,45.86,46.05,8.09,85.86,40.23,0.0758,0.023,56978,403082,95327
+Random Forest (Debiased),0.05,0.95,0.948,0.9554,0.9479,0.007791,0.069448,26.65,67.73,5.62,92.87,62.15,0.0868,0.0184,39120,548615,103353
+Random Forest (Debiased),0.1,0.9,0.9149,0.884,0.9153,0.010097,0.035251,47.98,43.02,9.0,83.56,38.44,0.0724,0.024,63622,386892,103353

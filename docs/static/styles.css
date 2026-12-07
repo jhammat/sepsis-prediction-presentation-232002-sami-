@@ -2539,3 +2539,178 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==================== 2026 CONFORMAL TRIAGE BANNER & SHAP EXTENSIONS ==================== */
+.conformal-triage-banner {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: all 0.25s ease;
+}
+
+.conformal-triage-banner.state-CLEARED {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.20) 0%, rgba(5, 150, 105, 0.10) 100%);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.conformal-triage-banner.state-INDETERMINATE {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(139, 92, 246, 0.22) 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.conformal-triage-banner.state-SEPSIS_ALERT {
+  background: linear-gradient(135deg, rgba(240, 50, 26, 0.28) 0%, rgba(185, 28, 28, 0.16) 100%);
+  border-color: rgba(255, 70, 40, 0.65);
+}
+
+.ctb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ctb-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #D4D4D8;
+}
+
+.ctb-set-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.ctb-label {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+
+.ctb-action {
+  font-size: 0.76rem;
+  color: #E4E4E7;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.ctb-bounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #D4D4D8;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 7px;
+}
+
+.triage-badge-sm {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.triage-badge-sm.CLEARED {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.triage-badge-sm.INDETERMINATE {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(139, 92, 246, 0.18));
+  color: #7C3AED;
+}
+
+.triage-badge-sm.SEPSIS_ALERT {
+  background: rgba(240, 50, 26, 0.14);
+  color: #DC2626;
+}
+
+.driver-shap-pos {
+  color: #DC2626;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.driver-shap-neg {
+  color: #059669;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.shift-bar-row {
+  display: grid;
+  grid-template-columns: 122px 1fr 78px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 0.79rem;
+}
+
+.shift-bar-dual {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.shift-track {
+  height: 7px;
+  background: #EFEFF4;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.shift-fill-a {
+  height: 100%;
+  background: #18181B;
+  border-radius: 999px;
+}
+
+.shift-fill-b {
+  height: 100%;
+  background: #F0321A;
+  border-radius: 999px;
+}
+
+.conformal-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.conformal-kpi-box {
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px;
+  text-align: center;
+}
+
+.conformal-kpi-box span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.conformal-kpi-box strong {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}

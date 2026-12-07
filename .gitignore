@@ -1,9 +1,29 @@
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .ipynb_checkpoints/
-.env
 venv/
 .venv/
+
+# Environment & Secrets
+.env
+.env.*
+
+# Raw datasets & temporary extracts
+Dataset.csv
+training_setA/
+training_setB/
+*.psv
 temp_extract/
+
+# Office temporary lock files & local archives
+~$*
+*.zip
+*.docx
+antigravity_master_instructions_*.txt
+
+# OS artifacts
+.DS_Store
+Thumbs.db
