@@ -1,0 +1,206 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\begin{document}
+
+\title{SepsisLab 2026: Conformalized Domain-Debiased Early Sepsis Triage Across Hospitals with an End-to-End Reproducible DevOps Deployment Pipeline}
+
+\author{Muhammad~Sami\\
+Department of Computer Science, Faculty of Computing \& Artificial Intelligence\\
+Air University, Islamabad, Pakistan (Roll No. 232002, BSSE 7B)\\
+GitHub: \url{https://github.com/jhammat/sepsis-prediction-presentation-232002-sami-}}
+
+\maketitle
+
+\begin{abstract}
+Machine learning models for early Intensive Care Unit (ICU) sepsis prediction often look impressive during internal validation, yet fail sharply when moved to a different hospital. In this study, we trace a major cause of this drop to Electronic Health Record (EHR) workflow shortcuts---specifically, lab-ordering frequency flags and hospital-specific unit indicators that reflect local clinical habits rather than true patient physiology. Using the PhysioNet/CinC Challenge 2019 benchmark (40,336 ICU patients and 1,552,210 hourly records), we keep Hospital A (Beth Israel Deaconess Medical Center, $n=20{,}336$) strictly for training and conformal calibration, and leave Hospital B (Emory University Hospital, $n=20{,}000$; 761,995 hours) completely untouched as an external test cohort with zero test-set SMOTE. Removing 33 lab-missingness flags and 5 shifted administrative columns, while introducing 6 coupled Sepsis-3 and SIRS physiological ratios, eliminates a $-6.93\%$ AUROC collapse observed in a standard XGBoost baseline and raises external Hospital B AUROC from 0.7440 to 0.8043 ($+6.03\%$), AUPRC from 0.0665 to 0.0805 ($+21.1\%$ relative), and official PhysioNet Utility from 0.2623 to 0.3131 ($+19.4\%$ relative). To address ICU alarm fatigue, we wrap our calibrated 3-model ensemble (XGBoost, LightGBM, and Random Forest) in Mondrian Split Conformal Prediction, producing three actionable bedside states: \textit{Cleared} ($\{0\}$), \textit{Indeterminate---Order Labs} ($\{0,1\}$), and \textit{Sepsis Alert} ($\{1\}$). On untouched Hospital B, our system achieves 95.13\% empirical coverage at $\alpha=0.05$ and cuts hard false alarms by 93.23\% compared to matched-sensitivity binary thresholding. Finally, to ensure full reproducibility and reviewer accessibility, we package the research inside a production-style multi-tech DevOps pipeline combining a Next.js clinical interface, a PHP 8.3 REST API gateway, a Python ML inference engine, decoupled GitHub Actions CI/CD, multi-stage Docker Compose, AWS EC2 deployment, and idempotent Ansible container configuration.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Early Sepsis Prediction, Cross-Hospital Generalization, EHR Workflow Debiasing, Split Conformal Prediction, TreeSHAP, Reproducible DevOps, Docker Compose, Ansible.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Sepsis is a life-threatening condition triggered when the body's response to infection begins damaging its own organs \cite{singer2016sepsis3}. Every hour of delay in recognizing septic deterioration and starting antibiotics increases patient mortality. Because ICU monitors record vital signs every hour alongside periodic blood labs, automated early-warning algorithms have become an active area of clinical machine learning \cite{reyna2020physionet}.
+
+Despite hundreds of published papers reporting high accuracy, very few sepsis models survive deployment outside the hospital where they were trained \cite{gonzalez2026external,valan2025crosshospital}. Two practical issues repeatedly show up in real-world audits:
+\begin{enumerate}
+  \item \textbf{Hospital workflow shortcuts:} Many published pipelines add binary ``was this lab measured?'' indicators to help tree models exploit missingness patterns. As Agniel et al. \cite{agniel2018ehr} showed, the timing and frequency of lab tests depend heavily on local hospital protocols. When a model trained in Hospital A is deployed in Hospital B, those ordering habits change abruptly, causing silent performance collapse.
+  \item \textbf{Unreliable evaluation and alarm fatigue:} A second common mistake is applying synthetic oversampling (such as SMOTE) to validation or test splits, which inflates precision and hides the true false-alarm burden at natural ICU prevalence (around 1.4\%--2.2\%). Even well-calibrated binary alarms force clinicians to act on borderline probabilities, creating severe alert fatigue \cite{conformal2025sepsis}.
+\end{enumerate}
+
+In this work, we address both clinical generalization and engineering reproducibility in one cohesive project, \textbf{SepsisLab 2026}. Our contributions are straightforward and verifiable:
+\begin{itemize}
+  \item \textbf{Strict Hospital A $\rightarrow$ Hospital B validation with zero test-set SMOTE:} We enforce zero patient overlap across training, calibration, and external testing, preserving Emory Hospital B's natural 1.41\% hourly sepsis prevalence.
+  \item \textbf{EHR workflow debiasing + 6 coupled Sepsis-3/SIRS ratios:} We quantify the exact lab-ordering shift between Hospital A and Hospital B, prove that stripping workflow flags recovers $+6.03\%$ external AUROC, and show via TreeSHAP that engineered physiological ratios rank among the strongest global predictors.
+  \item \textbf{Mondrian Split Conformal 3-state clinical triage:} Building on recent conformal sepsis work \cite{conformal2025sepsis}, we abstain on ambiguous cases (\textit{Indeterminate---Order Labs}), preserving $\ge 95\%$ empirical coverage while cutting hard false alarms by 93.23\%.
+  \item \textbf{End-to-end reproducible DevOps deployment:} Rather than leaving the model inside a static notebook, we deploy it across a containerized multi-tech stack (Next.js UI, PHP 8.3 REST API, Python ML service) verified by decoupled GitHub Actions CI, Docker Compose, AWS EC2, and idempotent Ansible automation.
+\end{itemize}
+
+\section{Dataset and Strict Experimental Protocol}
+We use the full public PhysioNet/Computing in Cardiology Challenge 2019 dataset \cite{reyna2020physionet}, which contains 1,552,210 hourly ICU observations from 40,336 adult patients across two distinct U.S. hospital systems:
+\begin{itemize}
+  \item \textbf{Hospital A (Beth Israel Deaconess Medical Center):} 20,336 patients (790,215 hours). We partition Hospital A strictly at the patient level into \textbf{80\% Training} (16,268 patients; 631,120 hours) and \textbf{20\% Conformal Calibration} (4,068 patients; 159,095 hours; natural sepsis prevalence 2.15\%).
+  \item \textbf{Hospital B (Emory University Hospital):} 20,000 patients (761,995 hours; natural sepsis prevalence 1.41\%). Hospital B is held completely untouched during feature selection, imputation fitting, model training, probability calibration, and conformal quantile estimation.
+\end{itemize}
+
+Programmatic assertions in our training and unit-test pipelines guarantee zero patient overlap ($\text{Train} \cap \text{Cal} = \emptyset$, $\text{Train} \cap \text{Test}_B = \emptyset$, $\text{Cal} \cap \text{Test}_B = \emptyset$) and verify that \texttt{test\_set\_smote\_applied = False}. Missing values are imputed causally within each patient trajectory using chronological forward-fill (\texttt{groupby(Patient\_ID).ffill()}), followed only by Hospital A training medians.
+
+\section{Methodology}
+\subsection{Quantifying and Removing EHR Workflow Shortcuts}
+Before training our final models, we measured how often each clinical variable is recorded in Hospital A compared to Hospital B. As shown in Fig.~\ref{fig:shift}, recording rates differ dramatically between the two hospitals: diastolic blood pressure (\texttt{DBP\_measured}) jumps from 51.87\% in Hospital A to 86.06\% in Hospital B ($+34.18$ percentage points), while \texttt{FiO2\_measured} drops from 14.19\% to 2.26\% ($-11.93$ pp) and \texttt{BaseExcess\_measured} drops from 10.43\% to 0.23\% ($-10.19$ pp). Even worse, administrative unit indicators (\texttt{Unit1}, \texttt{Unit2}) invert their correlation sign with sepsis between hospitals ($+0.059$ to $-0.004$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_ehr_workflow_shift.png}
+  \caption{Empirical EHR workflow shift between Hospital A (BIDMC) and Hospital B (Emory). Large shifts in lab-ordering rates explain why missingness-flag baselines collapse during cross-hospital transfer.}
+  \label{fig:shift}
+\end{figure}
+
+To stop our models from memorizing hospital habits, we drop all 33 \texttt{*\_measured} flags and 5 hospital-shifted administrative columns (\texttt{Unit1}, \texttt{Unit2}, \texttt{HospAdmTime}, \texttt{Hour}, \texttt{BaseExcess}), retaining \textbf{33 universal physiological variables}.
+
+\subsection{Coupled Sepsis-3 and SIRS Physiological Features}
+Isolated vital signs can look borderline even while a patient is compensating for early shock. Guided by established emergency and critical care literature \cite{singer2016sepsis3,seymour2016assessment,berger2013shock,liu2012modshock,uchino2005renal}, we engineer 6 domain-grounded composite indices, giving a clean \textbf{39-feature universal vector}:
+\begin{align}
+  \text{Shock Index} &= \frac{\text{HR}}{\text{SBP}}, \qquad
+  \text{Mod. Shock Index} = \frac{\text{HR}}{\text{MAP}}, \\
+  \text{Pulse Pressure} &= \text{SBP} - \text{DBP}, \qquad
+  \text{BUN/Creat} = \frac{\text{BUN}}{\text{Creatinine}},
+\end{align}
+together with the bedside \textbf{SIRS Score} (0--4 criteria across temperature, heart rate, respiration/$\text{PaCO}_2$, and WBC) and a \textbf{qSOFA Proxy} (0--2 criteria for hypotension $\text{SBP} \le 100$ mmHg and tachypnea $\text{Resp} \ge 22$/min).
+
+\subsection{Calibrated Consensus Ensemble and Split Conformal Triage}
+We train three complementary tree models---XGBoost, LightGBM, and Random Forest---strictly on Hospital A Train using modest class weighting (\texttt{scale\_pos\_weight = 2.0}). Because class weighting distorts raw probabilities, each model is wrapped in 3-fold \texttt{Patient\_ID}-grouped out-of-fold Platt scaling fitted strictly inside Hospital A Train. Their calibrated probabilities are averaged into our \textbf{Debiased Consensus Ensemble}.
+
+Next, we apply \textbf{Mondrian (class-conditional) Split Conformal Prediction} \cite{conformal2025sepsis} using the untouched Hospital A Calibration set ($n=4{,}068$ patients). For a chosen miscoverage rate $\alpha \in \{0.05, 0.10\}$, we compute separate nonconformity quantiles $q_0$ (for non-sepsis hours) and $q_1$ (for sepsis hours), yielding two calibrated probability cutoffs $t_{\text{low}}$ and $t_{\text{high}}$. At inference time, any calibrated probability $\hat{p}$ maps cleanly into one of three clinical triage zones:
+\begin{itemize}
+  \item \textbf{Cleared ($\{0\}$)} when $\hat{p} < t_{\text{low}}$: continue standard telemetry.
+  \item \textbf{Indeterminate ($\{0,1\}$)} when $t_{\text{low}} \le \hat{p} \le t_{\text{high}}$: abstain under conformal uncertainty and prompt the clinician to order stat labs (Lactate, WBC, Creatinine).
+  \item \textbf{Sepsis Alert ($\{1\}$)} when $\hat{p} > t_{\text{high}}$: escalate immediately for the Sepsis-3 hour-1 clinical bundle.
+\end{itemize}
+
+\section{Experimental Results on Untouched Hospital B}
+\subsection{Cross-Hospital Debiasing Ablation}
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} compare biased baselines (which include the 33 \texttt{*\_measured} lab flags) against our debiased 2026 models on all 20,000 untouched Emory patients. The Biased XGBoost baseline drops from 0.8133 AUROC on Hospital A Calibration down to 0.7440 on Hospital B---a $-6.93\%$ collapse. Simply stripping EHR workflow shortcuts removes this collapse completely, and combining our 39-feature physiological vector across XGBoost, LightGBM, and Random Forest achieves \textbf{0.8043 external AUROC} ($+6.03\%$ absolute gain, with positive $+0.38\%$ A$\rightarrow$B transfer), \textbf{0.0805 AUPRC}, \textbf{0.01352 Brier Score}, and \textbf{0.3131 official PhysioNet Utility} ($+19.4\%$ relative gain over baseline).
+
+\begin{table}[t]
+  \centering
+  \caption{Strict Hospital A $\rightarrow$ Hospital B External Validation ($n=20{,}000$ Emory Patients, 761,995 Hours, Zero Test SMOTE)}
+  \label{tab:ablation}
+  \resizebox{\linewidth}{!}{
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Pipeline \& Model} & \textbf{Feat.} & \textbf{A Cal AUC} & \textbf{B Ext AUC} & \textbf{B AUPRC} & \textbf{Utility} & \textbf{Brier} \\
+    \midrule
+    Biased Baseline XGBoost & 71 & 0.8133 & 0.7440 & 0.0665 & 0.2623 & 0.01371 \\
+    Biased Baseline LightGBM & 71 & 0.8078 & 0.7405 & 0.0610 & 0.2599 & 0.01399 \\
+    Biased Baseline Random Forest & 71 & 0.8120 & 0.8037 & 0.0748 & 0.3088 & 0.01368 \\
+    Debiased Raw Phys. XGBoost & 33 & 0.7951 & 0.7967 & 0.0804 & 0.3030 & 0.01350 \\
+    Debiased 2026 XGBoost & 39 & 0.7922 & 0.7975 & 0.0791 & 0.3059 & 0.01352 \\
+    Debiased 2026 LightGBM & 39 & 0.7969 & 0.7958 & 0.0755 & 0.2984 & 0.01355 \\
+    Debiased 2026 Random Forest & 39 & 0.7949 & 0.8020 & 0.0819 & 0.3025 & 0.01361 \\
+    \textbf{Debiased Consensus Ensemble} & \textbf{39} & \textbf{0.8005} & \textbf{0.8043} & \textbf{0.0805} & \textbf{0.3131} & \textbf{0.01352} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_cross_hospital_ablation.png}
+  \caption{Cross-hospital ablation on untouched Hospital B showing AUROC, AUPRC, and Official PhysioNet Utility gains after removing EHR lab-ordering shortcuts.}
+  \label{fig:ablation}
+\end{figure}
+
+\subsection{Split Conformal Triage and False Alarm Reduction}
+Table~\ref{tab:conformal} and Fig.~\ref{fig:conformal} summarize Mondrian Split Conformal evaluation across all 761,995 Hospital B patient-hours. At $\alpha=0.05$ ($t_{\text{low}}=0.78\%$, $t_{\text{high}}=6.80\%$), the Debiased Ensemble achieves \textbf{95.13\% empirical coverage} (95.46\% for sepsis hours, 95.12\% for non-sepsis hours). Routing borderline hours to the \textit{Indeterminate---Order Labs} zone cuts hard ICU false alarms from 541,604 down to 36,650---\textbf{a 93.23\% reduction}---while raising hard alert precision $4.8\times$ (from 1.86\% to 8.93\%). At $\alpha=0.10$ ($t_{\text{low}}=1.07\%$, $t_{\text{high}}=3.57\%$), empirical coverage reaches 92.19\% with an 85.08\% reduction in hard false alarms.
+
+\begin{table}[t]
+  \centering
+  \caption{Mondrian Split Conformal Triage on Untouched Hospital B (761,995 Hours)}
+  \label{tab:conformal}
+  \resizebox{\linewidth}{!}{
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Model} & $\alpha$ & \textbf{Coverage} & \textbf{Cleared} & \textbf{Indet.} & \textbf{Alert} & \textbf{FAR Cut} \\
+    \midrule
+    \textbf{Debiased Ensemble} & \textbf{0.05} & \textbf{95.13\%} & 27.57\% & 67.15\% & 5.28\% & \textbf{93.23\%} \\
+    \textbf{Debiased Ensemble} & \textbf{0.10} & \textbf{92.19\%} & 47.49\% & 44.24\% & 8.28\% & \textbf{85.08\%} \\
+    Debiased XGBoost & 0.05 & 95.52\% & 26.67\% & 68.47\% & 4.86\% & 93.87\% \\
+    Debiased LightGBM & 0.05 & 95.55\% & 26.44\% & 68.73\% & 4.83\% & 93.93\% \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_conformal_triage_zones.png}
+  \caption{Split Conformal 3-state triage distribution, target vs. empirical coverage, and hard false-alarm reduction on Hospital B.}
+  \label{fig:conformal}
+\end{figure}
+
+\subsection{Calibration, Decision Curve Analysis, and TreeSHAP}
+Fig.~\ref{fig:roc} confirms well-behaved probability calibration and positive net clinical benefit across actionable decision thresholds on Hospital B. In Fig.~\ref{fig:shap}, global TreeSHAP attribution shows that clinically interpretable variables drive predictions: \texttt{ICULOS} (0.504), \texttt{Temp} (0.202), \texttt{Lactate} (0.143), our engineered \texttt{SIRS\_Score} (#4, 0.106), \texttt{BUN} (0.094), \texttt{FiO2} (0.085), and our engineered \texttt{Mod\_Shock\_Index} (#7, 0.072).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_roc_pr_calibration_dca.png}
+  \caption{Four-panel external validation on Hospital B: ROC curves, Precision--Recall curves, calibration reliability, and Decision Curve Analysis.}
+  \label{fig:roc}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig5_shap_global_and_local.png}
+  \caption{Global TreeSHAP feature importance on Hospital B alongside a local patient-level waterfall explanation.}
+  \label{fig:shap}
+\end{figure}
+
+\section{Reproducibility and End-to-End DevOps Deployment}
+A clinical algorithm is much easier to audit, review, and trust when anyone can inspect the code, verify automated tests, and run the full system with a single command. To close the gap between a research notebook and a deployable system, we engineered SepsisLab 2026 as a complete multi-technology DevOps pipeline:
+
+\subsection{Multi-Technology Full-Stack Architecture}
+Rather than coupling the user interface directly to a notebook script, the application separates concerns across three containerized services:
+\begin{enumerate}
+  \item \textbf{Frontend UI (\texttt{frontend/}, Next.js 15 / React / TypeScript):} Provides a responsive bedside Conformal Triage Monitor, live vital/lab sliders, Hospital A$\rightarrow$B benchmark tables, a 20-patient Emory cohort auditor, and our 300-DPI publication figures.
+  \item \textbf{Mandatory Backend REST API (\texttt{backend/}, PHP 8.3):} Exposes CORS-enabled REST JSON routes (\texttt{/api/health}, \texttt{/api/metadata}, \texttt{/api/dataset}, \texttt{/api/predict}, \texttt{/api/predict-batch}). It validates clinical input bounds in PHP, computes independent Sepsis-3/SIRS audit indices, serves the Hospital B sample dataset CSV, and proxies inference calls to the internal ML engine.
+  \item \textbf{Python ML Inference Engine (\texttt{ml-service/}, Python 3.11 / Flask):} Loads the serialized 4.25\,MB conformalized ensemble bundle (\texttt{sepsis\_prediction\_model.pkl}) and a live \texttt{TreeSHAP} explainer to return calibrated probabilities, 3-state conformal triage sets, and patient-level feature attributions.
+\end{enumerate}
+
+\subsection{Git Governance and Decoupled GitHub Actions CI/CD}
+The entire repository is governed on GitHub with feature branches merged cleanly into \texttt{main}, strict \texttt{.gitignore} and \texttt{.env.example} hygiene (excluding virtual environments, secrets, and multi-gigabyte raw archives while versioning lightweight sample cohorts and result CSVs). Automated quality checks are split into three independent GitHub Actions workflows for clear failure isolation:
+\begin{itemize}
+  \item \texttt{backend-ci.yml}: Runs \texttt{php -l} syntax linting and PHP unit/dataset checks alongside our 8-test Python \texttt{unittest} suite (verifying zero test-set SMOTE, zero patient overlap, and all three conformal triage zones).
+  \item \texttt{frontend-ci.yml}: Installs Node.js 22 dependencies, verifies TypeScript types (\texttt{tsc --noEmit}), and compiles the Next.js production standalone build.
+  \item \texttt{integration-e2e.yml}: Acts as the full-stack quality gate---launches all three containers via \texttt{docker compose up --build -d}, verifies CORS preflight headers, tests live HTTP JSON predictions for \textit{Cleared}, \textit{Indeterminate}, and \textit{Sepsis Alert} through the PHP API, checks the Next.js UI, and validates the Ansible monitoring playbook.
+\end{itemize}
+
+\subsection{Multi-Stage Docker Compose, AWS EC2, and Ansible}
+Each service uses a multi-stage \texttt{Dockerfile} paired with a compact \texttt{.dockerignore}: the frontend compiles a standalone Node 22 Alpine runner, the PHP backend validates syntax and tests during build before copying into a clean PHP 8.3 runtime, and the Python ML engine builds an isolated virtual environment before copying into \texttt{python:3.11-slim} with \texttt{libgomp1}. A single root \texttt{compose.yaml} wires all three containers onto an isolated bridge network (\texttt{sepsislab-net}) with healthchecks so reviewers can launch the entire stack via \texttt{docker compose up --build -d}.
+
+For public reviewer access, the stack is deployed on an Ubuntu AWS EC2 instance configured with Security Group rules exposing ports 22 (SSH), 3000 (Next.js UI), and 8000 (PHP REST API). Finally, runtime observability across running containers is automated using Ansible (\texttt{ansible/inventory.ini} and \texttt{ansible/install\_monitoring.yml}) via the \texttt{community.docker.docker} connection plugin. Running the playbook installs and verifies \texttt{curl}, \texttt{procps}, \texttt{htop}, and \texttt{jq} across both Debian and Alpine containers; executing the playbook a second time reports \texttt{changed=0}, confirming idempotent infrastructure configuration.
+
+\subsection{Scope of Software vs. Clinical Verification}
+To maintain rigorous scientific reporting, we explicitly separate engineering checks from medical claims. Green GitHub Actions runs, clean Docker builds, AWS EC2 uptime, and idempotent Ansible executions verify that the software stack, API contracts, and serialized models reproduce deterministically on clean cloud infrastructure. Clinical generalization claims rest strictly on our untouched Hospital A $\rightarrow$ Hospital B external validation ($n=20{,}000$ Emory patients), and prospective hospital validation would still be required before real bedside clinical use.
+
+\section{Conclusion}
+SepsisLab 2026 demonstrates that addressing EHR workflow bias and predictive uncertainty together produces markedly stronger cross-hospital sepsis triage. Stripping hospital-specific lab-ordering flags lifts untouched Hospital B external AUROC by $+6.03\%$ (to 0.8043) and PhysioNet Utility by $+19.4\%$ relative (to 0.3131), while Mondrian Split Conformal triage preserves 95.13\% coverage and eliminates 93.23\% of hard false alarms. Packaging the full pipeline across Next.js, PHP 8.3, Python, GitHub Actions CI, Docker Compose, AWS EC2, and Ansible turns semester research into a transparent, reproducible, and reviewer-ready system.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

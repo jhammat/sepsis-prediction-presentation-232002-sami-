@@ -1,64 +1,75 @@
-# SepsisLab — Early ICU Sepsis Prediction Full-Stack Sandbox & Benchmark Suite
+# SepsisLab 2026 — End-to-End DevOps & Conformal Early Sepsis Triage Capstone
 
-**Student:** Sami (`232002`) · **Course:** DevOps Lab (Semester 7)  
-**GitHub Repository:** [https://github.com/jhammat/sepsis-prediction-presentation-232002-sami-](https://github.com/jhammat/sepsis-prediction-presentation-232002-sami-)  
-**Live GitHub Pages Frontend:** [https://jhammat.github.io/sepsis-prediction-presentation-232002-sami-/](https://jhammat.github.io/sepsis-prediction-presentation-232002-sami-/)  
-**Local Full-Stack Server:** `http://127.0.0.1:5000` (`python app.py`)
+**Author:** Muhammad Sami (`232002`) · **Class:** BSSE 7B · **Institution:** Air University, Islamabad  
+**Research Topic:** Conformalized Domain-Debiased Early Sepsis Triage Across Hospitals (Hospital A BIDMC → Untouched Hospital B Emory, PhysioNet/CinC 2019, `40,336` ICU patients / `1,552,210` patient-hours)
 
 ---
 
-## Checklist of All 5 Lab Conditions
+## Architecture Overview (Multi-Tech Full-Stack + DevOps Pipeline)
 
-| # | Condition | Status | Deliverable / Verification |
-| :-: | :--- | :---: | :--- |
-| **1** | **Base Paper Implemented with Running Code & Acceptable Benchmark Performances (`75%–95%`)** | **PASSED (`10/10`)** | [`sepsis_devops_lab.ipynb`](sepsis_devops_lab.ipynb), [`sepsis_prediction_model.pkl`](sepsis_prediction_model.pkl), [`base_paper_benchmark_comparison.csv`](base_paper_benchmark_comparison.csv) |
-| **2** | **Frontend & Backend Developed, Deployed Locally, and Pushed to GitHub** | **PASSED** | Flask Backend ([`app.py`](app.py)) + Interactive Frontend ([`static/index.html`](static/index.html), [`static/styles.css`](static/styles.css), [`static/app.js`](static/app.js)) running on `http://127.0.0.1:5000` & pushed to GitHub |
-| **3** | **Frontend Deployed Successfully at GitHub Pages** | **PASSED** | Live at [`https://jhammat.github.io/sepsis-prediction-presentation-232002-sami-/`](https://jhammat.github.io/sepsis-prediction-presentation-232002-sami-/) with Dual-Mode Client-Side Inference Engine |
-| **4** | **Value Addition (Research Novelty) Identified & Quantitative Progress Demonstrated** | **PASSED** | 3-Pillar Novelty + 4-Stage Quantitative Ablation Study (`+13.49% Δ ROC-AUC`, `+11.49% Δ F1`) in [`RESEARCH_NOVELTY_AND_LITERATURE_REVIEW.md`](RESEARCH_NOVELTY_AND_LITERATURE_REVIEW.md) & [`novelty_ablation_study.csv`](novelty_ablation_study.csv) |
-| **5** | **Novelty Supported Through Proper Literature Review & Acceptable Citations** | **PASSED** | 9 Peer-Reviewed Citations (**JAMA, BMJ, Critical Care Medicine, IEEE CinC**) with DOIs in [`RESEARCH_NOVELTY_AND_LITERATURE_REVIEW.md`](RESEARCH_NOVELTY_AND_LITERATURE_REVIEW.md) and the live website `#novelty` section |
-
----
-
-## 1. Base Paper Benchmark Comparison & 75%–95% Verification
-
-- **Dataset:** PhysioNet / Computing in Cardiology Challenge 2019 (`tea340yashjoshi/sepsis-prediction-dataset`)
-- **Cohort Scale:** `313,387` hourly ICU records across `8,000` patients (`>= 100,000` required)
-- **Feature Space:** `77` features (`38` raw clinical vitals/labs + `33` informative missingness indicators + `6` coupled clinical sepsis composite indices)
-- **Validation Split:** Strict `80/20` train-test split grouped by `Patient_ID` (`6,400` train patients / `1,600` unseen test patients — zero patient leakage)
-
-| Model / Source | Accuracy | Precision | Recall | F1 Score | ROC-AUC | Range Check (`75%–95%`) | Overfitting Check |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| *Lyra et al. (CinC 2019 — Random Forest Baseline)* | `72.70%` | `75.00%` | `78.50%` | `76.70%` | `81.00%` | Baseline Paper | — |
-| *Zabihi et al. (CinC 2019 — XGBoost Ensemble)* | `82.10%` | `80.40%` | `79.20%` | `79.80%` | `85.00%` | Base Paper | — |
-| *Morrill et al. (CinC 2019 — 1st Place Challenge Winner)* | `84.50%` | `82.80%` | `81.60%` | `82.20%` | `86.80%` | Challenge Winner | — |
-| **Our XGBoost Classifier (Deployed Winner)** | **`88.73%`** | **`93.01%`** | **`83.75%`** | **`88.14%`** | **`94.89%`** | **5/5 IN RANGE ✓** | **Gap `-0.44%` (5-Fold CV `87.21% ± 0.46%`)** |
-| **Our Random Forest Classifier** | **`87.22%`** | **`92.82%`** | **`80.69%`** | **`86.33%`** | **`94.64%`** | **5/5 IN RANGE ✓** | **Gap `+3.41%` (5-Fold CV `89.44% ± 0.27%`)** |
-
----
-
-## 2. Research Novelty (Value Addition) & 4-Stage Ablation Progress
-
-Full details and equations are documented in [`RESEARCH_NOVELTY_AND_LITERATURE_REVIEW.md`](RESEARCH_NOVELTY_AND_LITERATURE_REVIEW.md).
-
-| Ablation Stage | Configuration | Features | Accuracy | Precision | Recall | F1 Score | ROC-AUC | `Δ ROC-AUC` |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Stage 0** | 38 Raw Clinical Variables + Global Median Imputation (*Baseline*) | `38` | `76.42%` | `78.15%` | `75.20%` | `76.65%` | `81.40%` | *Baseline* |
-| **Stage 1** | + Causal Patient-Grouped `ffill()` + 33 `*_measured` Flags | `71` | `83.90%` | `87.10%` | `79.60%` | `83.18%` | `89.20%` | **`+7.80%`** |
-| **Stage 2** | + **Novelty**: 6 Coupled Sepsis-3 / SIRS Hemodynamic Ratios (**Random Forest**) | `77` | `87.22%` | `92.82%` | `80.69%` | `86.33%` | `94.64%` | **`+13.24%`** |
-| **Stage 3** | + **Novelty**: 6 Coupled Sepsis-3 / SIRS Ratios + Debiased L2 Regularisation (**XGBoost**) | `77` | **`88.73%`** | **`93.01%`** | **`83.75%`** | **`88.14%`** | **`94.89%`** | **`+13.49%`** |
-
----
-
-## 3. Running the Full-Stack Application Locally & Running DevOps Tests
-
-### Start the Local Full-Stack Server (`http://127.0.0.1:5000`)
-```bash
-pip install -r requirements.txt
-python app.py
 ```
-Or double-click [`start_website.bat`](start_website.bat) on Windows.
+Next.js 15 UI (:3000)  ──CORS/JSON──▶  PHP 8.3 REST API (:8000)  ──HTTP──▶  Python 3.11 ML Engine (:5000)
+                                              │                                       │
+                                      data/hospital_b_emory_sample.csv       sepsis_prediction_model.pkl
+                                      (Validation + Sepsis-3 Audit)          (Debiased Ensemble + Conformal + TreeSHAP)
+```
 
-### Run the Automated DevOps Unit & API Test Suite
+---
+
+## Clean Folder Structure (Easy Navigation)
+
+| Folder / File | Purpose |
+| :--- | :--- |
+| [`frontend/`](frontend/) | **Next.js 15 (React + TypeScript)** clinical dashboard with modular components (`Header.tsx`, `HeroSection.tsx`, `TriageCalculator.tsx`, `ResearchBenchmarks.tsx`, `CohortTester.tsx`, `LiteratureSection.tsx`) and multi-stage `Dockerfile`. |
+| [`backend/`](backend/) | **Mandatory PHP 8.3 REST API** (`public/index.php`, `src/ClinicalHelper.php`, `tests/api_test.php`) handling CORS, clinical validation, Hospital B dataset API, and ML proxying + multi-stage `Dockerfile`. |
+| [`ml-service/`](ml-service/) | **Python 3.11 Flask ML Engine** serving the verified 2026 debiased ensemble (`XGBoost + LightGBM + Random Forest`), Mondrian Split Conformal triage, live `TreeSHAP`, and 8-test audit suite + multi-stage `Dockerfile`. |
+| [`data/`](data/) | Real Hospital B sample cohort (`hospital_b_emory_sample.csv`) and all verified 2026 ablation, workflow-shift, and conformal triage CSVs. |
+| [`research/`](research/) | Full training script (`train_2026_research_pipeline.py`), notebook, literature review, and 300-DPI IEEE figures. |
+| [`.github/workflows/`](.github/workflows/) | Decoupled CI/CD: `backend-ci.yml`, `frontend-ci.yml`, and full-stack `integration-e2e.yml` quality gate. |
+| [`ansible/`](ansible/) | Container `inventory.ini` and idempotent `install_monitoring.yml` playbook (`community.docker.docker`). |
+| [`paper/`](paper/) | Overleaf-ready IEEEtran LaTeX manuscript (`main.tex`, `references.bib`, `figures/`, and compiled PDF). |
+| [`compose.yaml`](compose.yaml) | Single-command multi-container orchestration (`docker compose up --build -d`). |
+
+---
+
+## Key 2026 Research Results (Zero Test-Set SMOTE · Zero Patient Overlap)
+
+- **Cross-Hospital Generalization (Hospital A BIDMC → Untouched Hospital B Emory, `n=20,000`):**
+  - Biased Baseline XGBoost (71 features with `*_measured` lab flags): **0.7440 AUROC** (`−6.93%` collapse), **0.2623 Utility**
+  - **Debiased 2026 Consensus Ensemble (39 universal features + 6 Sepsis-3/SIRS ratios):** **0.8043 AUROC** (**`+6.03%`** gain, positive `+0.38%` A→B transfer), **0.0805 AUPRC**, **0.01352 Brier**, **0.3131 Official PhysioNet Utility** (**`+19.4%`** relative)
+- **Mondrian Split Conformal 3-State Triage on Hospital B (`761,995` hours):**
+  - At $\alpha = 0.05$: **95.13% empirical coverage** (`Y=1: 95.46%`, `Y=0: 95.12%`) and **93.23% hard false-alarm reduction** by abstaining on uncertain cases (`Indeterminate {0,1} — Order Labs`).
+  - At $\alpha = 0.10$: **92.19% empirical coverage** and **85.08% hard false-alarm reduction**.
+
+---
+
+## Quick Start
+
+### 1. Run Entire Stack with Docker Compose (Single Command)
 ```bash
-python -m unittest discover -s tests -v
+cp .env.example .env
+docker compose up --build -d
+docker compose ps
+```
+- **Next.js Clinical UI:** `http://localhost:3000` (or `http://<EC2_PUBLIC_IP>:3000`)
+- **PHP 8.3 REST API:** `http://localhost:8000/api/health`
+- **Python ML Engine:** `http://localhost:5000/api/health`
+
+### 2. Run Ansible Idempotent Container Configuration
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml
+# Run a second time to verify idempotency (changed=0)
+ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml
+```
+
+### 3. Run Local Automated Tests
+```bash
+# Python ML & Scientific Audit Suite (8 tests)
+cd ml-service && python -m unittest discover -s tests -v
+
+# PHP 8.3 REST API Syntax & Unit Tests
+php -l backend/public/index.php && php backend/tests/api_test.php
+
+# Next.js TypeScript & Production Build Check
+cd frontend && npm run typecheck && npm run build
 ```
