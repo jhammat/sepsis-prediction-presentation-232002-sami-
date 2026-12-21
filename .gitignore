@@ -1,29 +1,42 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.ipynb_checkpoints/
-venv/
-.venv/
-
-# Environment & Secrets
+# Environment & secrets
 .env
-.env.*
+.env.local
+*.pem
+*.key
 
-# Raw datasets & temporary extracts
-Dataset.csv
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+npm-debug.log*
+
+# Python
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Raw multi-GB PhysioNet archives (keep only lightweight sample CSV in data/)
+*.psv
 training_setA/
 training_setB/
-*.psv
-temp_extract/
+Dataset.csv
 
-# Office temporary lock files & local archives
-~$*
-*.zip
-*.docx
-antigravity_master_instructions_*.txt
+# LaTeX build temp files (keep main.tex, references.bib, and compiled PDF!)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
 
-# OS artifacts
+# OS & editor files
 .DS_Store
 Thumbs.db
+~$*
+.vscode/
+.idea/
