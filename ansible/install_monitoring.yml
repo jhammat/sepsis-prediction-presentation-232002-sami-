@@ -1,0 +1,53 @@
+---
+# =========================================================================
+# SepsisLab 2026 — Idempotent Container Monitoring Playbook
+# Usage: ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml
+#
+# Installs runtime monitoring & diagnostic packages (htop, procps, jq, curl)
+# across all running application containers and verifies their presence
+# idempotently (second run reports changed=0).
+# =========================================================================
+
+- name: Configure and verify runtime monitoring packages across SepsisLab containers
+  hosts: sepsislab_containers
+  gather_facts: true
+  vars:
+    debian_monitoring_packages:
+      - curl
+      - procps
+      - htop
+      - jq
+    alpine_monitoring_packages:
+      - curl
+      - procps
+      - htop
+      - jq
+
+  tasks:
+    # 1. Debian-based containers (Python ML Engine & PHP 8.3 API)
+    - name: Install monitoring packages on Debian containers (apt)
+      ansible.builtin.apt:
+        name: "{{ debian_monitoring_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    # 2. Alpine-based container (Next.js UI Frontend)
+    - name: Install monitoring packages on Alpine containers (apk)
+      community.general.apk:
+        name: "{{ alpine_monitoring_packages }}"
+        state: present
+        update_cache: true
+      when: ansible_os_family == "Alpine"
+
+    # 3. Idempotent verification check (never marks changed)
+    - name: Verify htop, jq, and curl binaries are available inside container
+      ansible.builtin.command:
+        cmd: "sh -c 'command -v curl && command -v htop && command -v jq'"
+      register: tool_check
+      changed_when: false
+
+    - name: Report verified monitoring binaries per container
+      ansible.builtin.debug:
+        msg: "Container {{ inventory_hostname }} ({{ ansible_distribution }}) verified tools: {{ tool_check.stdout_lines | join(', ') }}"

@@ -1,10 +1,80 @@
+# =========================================================================
+# SepsisLab 2026 — Single-Command Multi-Container Docker Compose Stack
+# Run: docker compose up --build -d
+# =========================================================================
+
 services:
-  sepsislab:
-    build: .
-    container_name: sepsislab-app
+  # 1. Python Conformal ML Inference Engine (XGBoost + LightGBM + RF + TreeSHAP)
+  ml-service:
+    build:
+      context: .
+      dockerfile: ml-service/Dockerfile
+    container_name: sepsislab-ml-engine
     ports:
-      - "5000:5000"
+      - "${ML_PORT:-5000}:5000"
     environment:
       - PORT=5000
+      - DATA_DIR=/app/data
       - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - sepsislab-net
     restart: unless-stopped
+
+  # 2. Mandatory PHP 8.3 REST API Gateway (Validation, CORS & Dataset API)
+  php-backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: sepsislab-php-api
+    ports:
+      - "${PHP_API_PORT:-8000}:8000"
+    environment:
+      - ML_SERVICE_URL=http://ml-service:5000
+      - DATA_DIR=/app/data
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - sepsislab-net
+    restart: unless-stopped
+
+  # 3. Next.js Interactive Clinical Frontend UI
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: sepsislab-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+    depends_on:
+      php-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - sepsislab-net
+    restart: unless-stopped
+
+networks:
+  sepsislab-net:
+    driver: bridge

@@ -1,36 +1,29 @@
-# Python environments & caches
-venv
-.venv
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-.pytest_cache
-.ipynb_checkpoints
-
-# Version control & CI
+# Git & IDE metadata
 .git
 .github
-.gitignore
+.vscode
+.idea
 
-# Notebooks, raw datasets & large non-runtime artifacts
-*.ipynb
-Dataset.csv
-training_setA/
-training_setB/
-*.psv
-*.parquet
+# Node / Next.js artifacts
+frontend/node_modules
+frontend/.next
+frontend/out
 
-# Documents, reports, archives & temporary files
+# Python caches & virtualenvs
+**/__pycache__
+**/*.pyc
+.venv
+venv
+env
+
+# Research notebooks, paper drafts & Ansible configs (not needed inside runtime containers)
+research/
+paper/
+ansible/
+README.md
+*.md
 *.docx
-*.pdf
 *.pptx
 *.zip
-~$*
-report_screenshots/
-antigravity_master_instructions_*.txt
-train_2026_research_pipeline.py
+*.pem
 .env
-.env.*
-.DS_Store
-Thumbs.db
