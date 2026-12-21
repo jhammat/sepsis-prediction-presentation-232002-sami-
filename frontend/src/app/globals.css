@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* Smooth scrolling when clicking links in the top header bar */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Base background and text colors for the whole website */
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
