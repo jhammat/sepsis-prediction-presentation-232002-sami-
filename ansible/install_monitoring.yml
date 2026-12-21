@@ -31,7 +31,7 @@
         state: present
         update_cache: true
         cache_valid_time: 3600
-      when: ansible_os_family == "Debian"
+      when: ansible_facts['os_family'] == "Debian"
 
     # 2. Alpine-based container (Next.js UI Frontend)
     - name: Install monitoring packages on Alpine containers (apk)
@@ -39,7 +39,7 @@
         name: "{{ alpine_monitoring_packages }}"
         state: present
         update_cache: true
-      when: ansible_os_family == "Alpine"
+      when: ansible_facts['os_family'] == "Alpine"
 
     # 3. Idempotent verification check (never marks changed)
     - name: Verify htop, jq, and curl binaries are available inside container
@@ -50,4 +50,4 @@
 
     - name: Report verified monitoring binaries per container
       ansible.builtin.debug:
-        msg: "Container {{ inventory_hostname }} ({{ ansible_distribution }}) verified tools: {{ tool_check.stdout_lines | join(', ') }}"
+        msg: "Container {{ inventory_hostname }} ({{ ansible_facts['distribution'] }}) verified tools: {{ tool_check.stdout_lines | join(', ') }}"
